@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
 interface OrderPayload {
   orderId?: string;
   fullName: string;
@@ -14,7 +17,7 @@ interface OrderPayload {
 }
 
 function escapeHtml(text: string): string {
-  return text
+  return String(text)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
@@ -58,7 +61,7 @@ export async function POST(request: Request) {
             .join("\n")
         : "   • غير محدد";
 
-    // Clean Telegram message (HTML mode)
+    // Clean Telegram message (HTML mode with escaped user inputs)
     const telegramMessage = [
       `🛍️ <b>طلب جديد — Kohlé | كوليه</b>`,
       `━━━━━━━━━━━━━━━`,
@@ -80,36 +83,56 @@ export async function POST(request: Request) {
     ].join("\n");
 
     // 1. Send to Telegram Bot
-    const botToken = process.env.TELEGRAM_BOT_TOKEN;
-    const chatId = process.env.TELEGRAM_CHAT_ID;
+    const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
+    const chatId = process.env.TELEGRAM_CHAT_ID?.trim();
+
+    let telegramSent = false;
+    let telegramError: string | undefined;
 
     if (botToken && chatId) {
-      const telegramRes = await fetch(
-        `https://api.telegram.org/bot${botToken}/sendMessage`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            chat_id: chatId,
-            text: telegramMessage,
-            parse_mode: "HTML",
-          }),
-        }
-      );
+      try {
+        const telegramRes = await fetch(
+          `https://api.telegram.org/bot${botToken}/sendMessage`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              chat_id: chatId,
+              text: telegramMessage,
+              parse_mode: "HTML",
+            }),
+          }
+        );
 
-      if (!telegramRes.ok) {
-        const errText = await telegramRes.text();
-        console.error("Telegram API Error:", errText);
-        // Do not block the customer's Thank You redirect if Telegram temporarily fails
+        const telegramJson = await telegramRes.json().catch(() => null);
+
+        if (!telegramRes.ok || !telegramJson?.ok) {
+          telegramError = `HTTP ${telegramRes.status}: ${
+            telegramJson?.description || "Unknown Telegram API error"
+          } (code: ${telegramJson?.error_code ?? "n/a"})`;
+          console.error("Telegram API Error:", {
+            status: telegramRes.status,
+            error_code: telegramJson?.error_code,
+            description: telegramJson?.description,
+          });
+        } else {
+          telegramSent = true;
+        }
+      } catch (err) {
+        telegramError =
+          err instanceof Error ? err.message : "Telegram fetch failed";
+        console.error("Telegram Fetch Exception:", telegramError);
       }
     } else {
-      console.warn(
-        "Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID in environment variables."
-      );
+      telegramError = "Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID";
+      console.error("Telegram Env Missing:", {
+        hasToken: Boolean(botToken),
+        hasChatId: Boolean(chatId),
+      });
     }
 
     // 2. Optional: Forward to Google Sheets / CRM Webhook if configured
-    const webhookUrl = process.env.ORDER_WEBHOOK_URL;
+    const webhookUrl = process.env.ORDER_WEBHOOK_URL?.trim();
     if (webhookUrl) {
       await fetch(webhookUrl, {
         method: "POST",
@@ -133,7 +156,11 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       orderId,
-      message: "Order received and sent to Telegram.",
+      telegramSent,
+      ...(telegramError ? { telegramError } : {}),
+      message: telegramSent
+        ? "Order received and sent to Telegram."
+        : "Order received, but Telegram delivery failed.",
     });
   } catch (error) {
     console.error("Order API Error:", error);
