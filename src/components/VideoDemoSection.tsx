@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Play, Pause, Volume2, VolumeX } from "lucide-react";
+import { Play, Volume2, VolumeX } from "lucide-react";
 import { storeConfig, VideoItem } from "@/config/storeConfig";
 
 function VideoCard({ video }: { video: VideoItem }) {
@@ -17,6 +17,8 @@ function VideoCard({ video }: { video: VideoItem }) {
       el.pause();
       setIsPlaying(false);
     } else {
+      el.muted = false;
+      setIsMuted(false);
       el.play().catch(() => {});
       setIsPlaying(true);
     }
@@ -36,7 +38,7 @@ function VideoCard({ video }: { video: VideoItem }) {
     const el = videoRef.current;
     if (!el || isPlaying) return;
     el.pause();
-    el.currentTime = 0.001;
+    el.currentTime = 0.1;
   };
 
   const toggleMute = (e: React.MouseEvent) => {
@@ -57,10 +59,11 @@ function VideoCard({ video }: { video: VideoItem }) {
       >
         <video
           ref={videoRef}
-          src={`${video.src}#t=0.001`}
+          src={`${video.src}#t=0.1`}
           preload="metadata"
           playsInline
           muted={isMuted}
+          controls={isPlaying}
           loop
           onEnded={() => setIsPlaying(false)}
           className="w-full h-full object-cover"
@@ -74,38 +77,34 @@ function VideoCard({ video }: { video: VideoItem }) {
           </span>
         )}
 
-        {/* Center Play/Pause Overlay */}
-        <div
-          className={`absolute inset-0 flex items-center justify-center transition-opacity duration-200 ${
-            isPlaying
-              ? "bg-black/15 opacity-0 group-hover:opacity-100"
-              : isHovering
-              ? "bg-black/10 opacity-80"
-              : "bg-black/20 opacity-100"
-          }`}
-        >
-          <span className="w-14 h-14 rounded-full bg-[#FAF7F5]/95 text-[#3B2A26] flex items-center justify-center shadow-lg ring-4 ring-white/25 transition-transform duration-200 group-hover:scale-110">
-            {isPlaying ? (
-              <Pause className="w-6 h-6 fill-[#3B2A26]" />
-            ) : (
+        {/* Center Play/Pause Overlay (hidden while native controls are active) */}
+        {!isPlaying && (
+          <div
+            className={`absolute inset-0 flex items-center justify-center transition-opacity duration-200 pointer-events-none ${
+              isHovering ? "bg-black/10 opacity-80" : "bg-black/20 opacity-100"
+            }`}
+          >
+            <span className="w-14 h-14 rounded-full bg-[#FAF7F5]/95 text-[#3B2A26] flex items-center justify-center shadow-lg ring-4 ring-white/25 transition-transform duration-200 group-hover:scale-110">
               <Play className="w-6 h-6 fill-[#3B2A26] ms-0.5" />
-            )}
-          </span>
-        </div>
+            </span>
+          </div>
+        )}
 
-        {/* Mute Toggle */}
-        <button
-          type="button"
-          aria-label={isMuted ? "تشغيل الصوت" : "كتم الصوت"}
-          onClick={toggleMute}
-          className="absolute bottom-3 end-3 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center backdrop-blur-xs transition-colors cursor-pointer z-10"
-        >
-          {isMuted ? (
-            <VolumeX className="w-4 h-4" />
-          ) : (
-            <Volume2 className="w-4 h-4" />
-          )}
-        </button>
+        {/* Mute Toggle (shown during hover/idle; native controls handle volume when playing) */}
+        {!isPlaying && (
+          <button
+            type="button"
+            aria-label={isMuted ? "تشغيل الصوت" : "كتم الصوت"}
+            onClick={toggleMute}
+            className="absolute bottom-3 end-3 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center backdrop-blur-xs transition-colors cursor-pointer z-10"
+          >
+            {isMuted ? (
+              <VolumeX className="w-4 h-4" />
+            ) : (
+              <Volume2 className="w-4 h-4" />
+            )}
+          </button>
+        )}
       </div>
 
       <div className="p-4 text-center space-y-1">
