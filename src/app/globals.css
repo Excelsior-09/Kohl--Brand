@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-cairo), "Cairo", system-ui, sans-serif;
+  --font-serif: var(--font-amiri), "Amiri", Georgia, serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: #faf7f5;
+  color: #3b2a26;
+}
+
+body {
+  background-color: #faf7f5;
+  color: #3b2a26;
+  font-family: var(--font-cairo), "Cairo", system-ui, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Luxury card shadow utilities matching Kohlé palette */
+.shadow-kohle-sm {
+  box-shadow: 0 4px 20px rgba(59, 42, 38, 0.05);
+}
+
+.shadow-kohle-md {
+  box-shadow: 0 8px 30px rgba(59, 42, 38, 0.06);
+}
