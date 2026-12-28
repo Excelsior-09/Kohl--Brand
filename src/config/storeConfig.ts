@@ -54,7 +54,7 @@ export const storeConfig = {
     shortName: "Kohlé",
     arabicName: "كوليه",
     tagline: "نظرتكِ. ثقتكِ. لحظتكِ.",
-    whatsappNumber: "212600000000", // Replace with your active Moroccan WhatsApp Business number
+    whatsappNumber: "212644608917", // Active Moroccan WhatsApp Business number
     whatsappPrefill: "سلام، بغيت نكوموندي قلم الآيلاينر الدوار كوليه",
     supportHours: "الإثنين - السبت: 9:00 صباحاً - 8:00 مساءً",
   },
