@@ -174,12 +174,11 @@ export const storeConfig = {
     },
   ] as VideoItem[],
   beforeAfterImages: [
-    "/assets/images/gallery/Kohlé_eyeliner_before_after_image_9a1e55fc_2K.jpg",
+    "/assets/images/gallery/kohle-before-after.jpg",
     "/assets/images/gallery/Woman_holding_eyeliner_pen_portrait_89e0b3aa_2K.jpg",
   ] as const,
   problemSolutionImages: {
-    problem:
-      "/assets/images/gallery/Woman_frustrated_by_eyeliner_app…_7b7913f6_2K.jpg",
+    problem: "/assets/images/gallery/woman-frustrated-eyeliner.jpg",
     solution:
       "/assets/images/gallery/Woman_applying_eyeliner_with_pen_3fc148ed_2K.jpg",
   } as const,
